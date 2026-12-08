@@ -1,0 +1,45 @@
+@model Patient
+@{
+    ViewData["Title"] = "Patient Details";
+}
+
+<h2 class="mb-3">@Model.FullName</h2>
+
+<div class="card shadow-sm mb-4">
+    <div class="card-body">
+        <dl class="row mb-0">
+            <dt class="col-sm-3">Date of Birth</dt><dd class="col-sm-9">@Model.DateOfBirth.ToString("MMMM dd, yyyy")</dd>
+            <dt class="col-sm-3">Gender</dt><dd class="col-sm-9">@Model.Gender</dd>
+            <dt class="col-sm-3">Phone</dt><dd class="col-sm-9">@Model.Phone</dd>
+            <dt class="col-sm-3">Email</dt><dd class="col-sm-9">@Model.Email</dd>
+            <dt class="col-sm-3">Address</dt><dd class="col-sm-9">@Model.Address</dd>
+        </dl>
+    </div>
+</div>
+
+<h5>Appointment History</h5>
+<div class="card shadow-sm mb-3">
+    <table class="table mb-0">
+        <thead class="table-light">
+            <tr><th>Date &amp; Time</th><th>Doctor</th><th>Reason</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var a in Model.Appointments.OrderByDescending(a => a.AppointmentDate))
+            {
+                <tr>
+                    <td>@a.AppointmentDate.ToString("MMM dd, yyyy h:mm tt")</td>
+                    <td>@a.Doctor?.FullName</td>
+                    <td>@a.Reason</td>
+                    <td>@a.Status</td>
+                </tr>
+            }
+            @if (!Model.Appointments.Any())
+            {
+                <tr><td colspan="4" class="text-center text-muted">No appointments yet.</td></tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+<a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.PatientId">Edit</a>
+<a class="btn btn-secondary" asp-action="Index">Back to List</a>

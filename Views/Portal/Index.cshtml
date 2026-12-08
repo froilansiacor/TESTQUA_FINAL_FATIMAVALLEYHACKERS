@@ -1,0 +1,92 @@
+@model Patient
+@{
+    ViewData["Title"] = "My Appointments";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+    <div>
+        <div class="eyebrow">Patient portal</div>
+        <h2 class="mt-1 mb-0">Hello, @Model.FirstName</h2>
+    </div>
+    <a class="btn btn-primary" asp-action="Book"><i class="bi bi-calendar-plus"></i> Book Appointment</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-4">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="mb-3">My details</h5>
+                <dl class="mb-0">
+                    <dt>Name</dt><dd>@Model.FullName</dd>
+                    <dt>Date of Birth</dt><dd>@Model.DateOfBirth.ToString("MMMM dd, yyyy")</dd>
+                    <dt>Phone</dt><dd>@Model.Phone</dd>
+                    <dt>Email</dt><dd>@(string.IsNullOrEmpty(Model.Email) ? "—" : Model.Email)</dd>
+                    <dt>Address</dt><dd class="mb-0">@(string.IsNullOrEmpty(Model.Address) ? "—" : Model.Address)</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="mb-3">My appointments</h5>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="table-light">
+                            <tr><th>Date &amp; Time</th><th>Doctor</th><th>Reason</th><th>Status</th><th></th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var a in Model.Appointments.OrderByDescending(a => a.AppointmentDate))
+                            {
+                                var canCancel = (a.Status == AppointmentStatus.Pending || a.Status == AppointmentStatus.Accepted)
+                                                && a.AppointmentDate >= DateTime.Now;
+                                <tr>
+                                    <td>@a.AppointmentDate.ToString("MMM dd, yyyy h:mm tt")</td>
+                                    <td>@a.Doctor?.FullName <small class="text-muted d-block">@a.Doctor?.Specialty</small></td>
+                                    <td>@a.Reason</td>
+                                    <td><partial name="_StatusBadge" model="a.Status" /></td>
+                                    <td class="text-end">
+                                        @if (canCancel)
+                                        {
+                                            <form asp-action="Cancel" asp-route-id="@a.AppointmentId" method="post" class="d-inline"
+                                                  onsubmit="return confirm('Cancel this appointment?');">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                            </form>
+                                        }
+                                    </td>
+                                </tr>
+                                if (!string.IsNullOrEmpty(a.DoctorComment) || !string.IsNullOrEmpty(a.Prescription))
+                                {
+                                    <tr>
+                                        <td colspan="5" class="border-top-0 pt-0">
+                                            <div class="rx-box">
+                                                @if (!string.IsNullOrEmpty(a.DoctorComment))
+                                                {
+                                                    <div><strong>@(a.Status == AppointmentStatus.Declined ? "Reason from doctor" : "Doctor's comment"):</strong> @a.DoctorComment</div>
+                                                }
+                                                @if (!string.IsNullOrEmpty(a.Prescription))
+                                                {
+                                                    <div><i class="bi bi-capsule"></i> <strong>Prescription:</strong> @a.Prescription</div>
+                                                }
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            }
+                            @if (!Model.Appointments.Any())
+                            {
+                                <tr>
+                                    <td colspan="5" class="text-center text-muted py-4">
+                                        You have no appointments yet.
+                                        <a asp-action="Book" class="fw-semibold">Book your first one</a>.
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
