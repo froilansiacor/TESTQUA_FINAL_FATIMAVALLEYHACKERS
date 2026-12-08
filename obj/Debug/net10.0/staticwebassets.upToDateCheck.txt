@@ -1,3 +1,0 @@
-wwwroot\css\site.css
-wwwroot\images\nurses.jpg
-C:\Users\User\source\repos\ELDNET-FINALPROJ\ClinicSystem\wwwroot\css\site.css

@@ -1,0 +1,14 @@
+
+# Visual Studio files
+.vs/
+*.user
+*.suo
+
+# Build output
+bin/
+obj/
+
+# Other generated files
+[Bb]uild/
+[Dd]ebug/
+[Rr]elease/
