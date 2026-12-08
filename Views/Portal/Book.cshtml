@@ -1,0 +1,67 @@
+@model BookAppointmentViewModel
+@{
+    ViewData["Title"] = "Book Appointment";
+    var doctors = (List<Doctor>)ViewBag.Doctors;
+}
+
+<a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Back to my appointments</a>
+
+<div class="mt-2 mb-4">
+    <div class="eyebrow">Patient portal</div>
+    <h2 class="mt-1 mb-1">Book an appointment</h2>
+    <p class="mb-0">Choose your doctor and a time. The doctor will accept or decline your request, and you will see the answer under My Appointments.</p>
+</div>
+
+<form asp-action="Book" method="post">
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="mb-3"><span class="step-num">1</span> Choose a doctor</h5>
+            <div class="row g-3">
+                @foreach (var d in doctors)
+                {
+                    <div class="col-md-6 col-xl-4">
+                        <label class="doctor-option">
+                            <input type="radio" name="DoctorId" value="@d.DoctorId" checked="@(Model.DoctorId == d.DoctorId)" />
+                            <span class="doctor-avatar"><i class="bi bi-person-badge"></i></span>
+                            <span class="doctor-info">
+                                <strong>@d.FullName</strong>
+                                <span>@d.Specialty</span>
+                            </span>
+                        </label>
+                    </div>
+                }
+            </div>
+            <span asp-validation-for="DoctorId" class="text-danger d-block mt-2"></span>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="mb-3"><span class="step-num">2</span> Pick a date and time</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <input asp-for="AppointmentDate" type="datetime-local" class="form-control"
+                           min="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")" />
+                    <span asp-validation-for="AppointmentDate" class="text-danger"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <h5 class="mb-3"><span class="step-num">3</span> Reason for your visit</h5>
+            <input asp-for="Reason" class="form-control" placeholder="e.g. Headache and dizziness for 3 days" maxlength="200" />
+            <span asp-validation-for="Reason" class="text-danger"></span>
+        </div>
+    </div>
+
+    <button type="submit" class="btn btn-yellow"><i class="bi bi-calendar-check"></i> Request appointment</button>
+    <a asp-action="Index" class="btn btn-link">Cancel</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

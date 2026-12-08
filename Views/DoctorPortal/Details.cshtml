@@ -1,0 +1,146 @@
+@model Appointment
+@{
+    ViewData["Title"] = "Appointment";
+    var past = (List<Appointment>)ViewBag.PastVisits;
+    var p = Model.Patient;
+    var canConsult = Model.Status == AppointmentStatus.Accepted || Model.Status == AppointmentStatus.Completed;
+}
+
+<a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Back to appointments</a>
+
+<div class="d-flex flex-wrap align-items-center gap-3 mt-2 mb-4">
+    <h2 class="mb-0">@p.FullName</h2>
+    <partial name="_StatusBadge" model="Model.Status" />
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <h5 class="mb-3">Appointment</h5>
+                <p class="detail-label">Date &amp; time</p>
+                <p class="detail-value">@Model.AppointmentDate.ToString("dddd, MMMM dd, yyyy 'at' h:mm tt")</p>
+                <p class="detail-label">Reason for visit</p>
+                <p class="detail-value">@Model.Reason</p>
+                @if (!string.IsNullOrEmpty(Model.Notes))
+                {
+                    <p class="detail-label">Booking notes</p>
+                    <p class="detail-value mb-0">@Model.Notes</p>
+                }
+            </div>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h5 class="mb-3">Patient</h5>
+                <div class="row">
+                    <div class="col-6"><p class="detail-label">Age</p><p class="detail-value">@p.Age years</p></div>
+                    <div class="col-6"><p class="detail-label">Gender</p><p class="detail-value">@p.Gender</p></div>
+                    <div class="col-6"><p class="detail-label">Phone</p><p class="detail-value">@p.Phone</p></div>
+                    <div class="col-6"><p class="detail-label">Email</p><p class="detail-value">@(string.IsNullOrEmpty(p.Email) ? "—" : p.Email)</p></div>
+                </div>
+                <p class="detail-label">Address</p>
+                <p class="detail-value mb-0">@p.Address</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        @if (Model.Status == AppointmentStatus.Pending)
+        {
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="mb-1">Respond to this request</h5>
+                    <p class="mb-3">Accept the appointment to confirm it, or decline it with an optional reason the patient can read.</p>
+
+                    <form asp-action="Accept" asp-route-id="@Model.AppointmentId" method="post" class="mb-4">
+                        <input type="hidden" name="fromDetails" value="true" />
+                        <button type="submit" class="btn btn-success w-100"><i class="bi bi-check-lg"></i> Accept appointment</button>
+                    </form>
+
+                    <form asp-action="Decline" asp-route-id="@Model.AppointmentId" method="post"
+                          onsubmit="return confirm('Decline this appointment?');">
+                        <label for="reason" class="form-label fw-semibold">Reason for declining (optional)</label>
+                        <textarea id="reason" name="reason" class="form-control mb-3" rows="3" maxlength="500"
+                                  placeholder="e.g. I am not available at that time. Please book another slot."></textarea>
+                        <button type="submit" class="btn btn-outline-danger w-100"><i class="bi bi-x-lg"></i> Decline appointment</button>
+                    </form>
+                </div>
+            </div>
+        }
+        else if (canConsult)
+        {
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <h5 class="mb-1">Comment and prescription</h5>
+                    <p class="mb-3">The patient can read both from their own login.</p>
+
+                    <form asp-action="Consult" asp-route-id="@Model.AppointmentId" method="post">
+                        <div class="mb-3">
+                            <label for="doctorComment" class="form-label fw-semibold">Doctor's comment</label>
+                            <textarea id="doctorComment" name="doctorComment" class="form-control" rows="4" maxlength="500"
+                                      placeholder="Diagnosis, advice, follow-up instructions...">@Model.DoctorComment</textarea>
+                        </div>
+                        <div class="mb-4">
+                            <label for="prescription" class="form-label fw-semibold">Prescription</label>
+                            <textarea id="prescription" name="prescription" class="form-control" rows="4" maxlength="500"
+                                      placeholder="Medicine, dosage, how often and for how long...">@Model.Prescription</textarea>
+                        </div>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button type="submit" class="btn btn-primary"><i class="bi bi-save"></i> Save</button>
+                            @if (Model.Status == AppointmentStatus.Accepted)
+                            {
+                                <button type="submit" name="markCompleted" value="true" class="btn btn-yellow">
+                                    <i class="bi bi-check2-circle"></i> Save &amp; mark completed
+                                </button>
+                            }
+                        </div>
+                    </form>
+                </div>
+            </div>
+        }
+        else if (Model.Status == AppointmentStatus.Declined)
+        {
+            <div class="alert alert-danger">
+                <strong>You declined this appointment.</strong>
+                @if (!string.IsNullOrEmpty(Model.DoctorComment))
+                {
+                    <div class="mt-2">Reason: @Model.DoctorComment</div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-secondary mb-0">This appointment was cancelled.</div>
+        }
+
+        <h5 class="mt-4 mb-3">Earlier visits with you</h5>
+        <div class="card shadow-sm">
+            <div class="table-responsive">
+                <table class="table mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr><th>Date</th><th>Reason</th><th>Status</th><th>Comment / Rx</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var v in past)
+                        {
+                            <tr>
+                                <td class="text-nowrap">@v.AppointmentDate.ToString("MMM dd, yyyy")</td>
+                                <td>@v.Reason</td>
+                                <td><partial name="_StatusBadge" model="v.Status" /></td>
+                                <td class="small">
+                                    @if (!string.IsNullOrEmpty(v.DoctorComment)) { <div>@v.DoctorComment</div> }
+                                    @if (!string.IsNullOrEmpty(v.Prescription)) { <div><i class="bi bi-capsule text-danger"></i> @v.Prescription</div> }
+                                </td>
+                            </tr>
+                        }
+                        @if (!past.Any())
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">No earlier visits.</td></tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

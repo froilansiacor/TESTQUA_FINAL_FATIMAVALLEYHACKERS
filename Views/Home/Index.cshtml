@@ -1,0 +1,98 @@
+@{
+    ViewData["Title"] = "Home";
+}
+
+<section class="hero">
+    <div class="row align-items-center gy-5">
+        <div class="col-lg-6">
+            <div class="eyebrow">Best care for your whole family</div>
+            <h1 class="hero-title">Care, heal and live a <span class="scribble">healthier</span> and happier life</h1>
+            <p class="hero-text">
+                Book appointments with trusted doctors, keep your records in one place and
+                spend less time waiting. Our friendly team is here to look after you.
+            </p>
+
+            <div class="d-flex align-items-center flex-wrap gap-3">
+                @if (User.IsInRole("Admin"))
+                {
+                    <a class="btn btn-yellow" asp-controller="Patients" asp-action="Index">Manage Patients</a>
+                }
+                else if (User.IsInRole("Doctor"))
+                {
+                    <a class="btn btn-yellow" asp-controller="DoctorPortal" asp-action="Index">Doctor Dashboard</a>
+                }
+                else if (User.IsInRole("Patient"))
+                {
+                    <a class="btn btn-yellow" asp-controller="Portal" asp-action="Book">Book Appointment</a>
+                    <a class="btn btn-outline-orange" asp-controller="Portal" asp-action="Index">My Appointments</a>
+                }
+                else
+                {
+                    <a class="btn btn-yellow" asp-controller="Account" asp-action="Login">Login</a>
+                    <a class="btn btn-outline-orange" asp-controller="Account" asp-action="Register">Register</a>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="visual-wrap">
+                <div class="hero-visual">
+                    <img src="~/images/nurses.jpg" alt="Our friendly clinic team" />
+                </div>
+                <div class="float-card fc-1">
+                    <i class="bi bi-calendar-check"></i>
+                    <div><strong>Easy booking</strong>Appointments in minutes</div>
+                </div>
+                <div class="float-card fc-2">
+                    <i class="bi bi-heart-pulse"></i>
+                    <div><strong>Caring team</strong>Doctors &amp; nurses you trust</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+@if (User.IsInRole("Admin"))
+{
+    <section class="mb-5">
+        <h3 class="mb-3">Today at a glance</h3>
+        <div class="row g-3">
+            <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-num">@ViewBag.PatientCount</div><div>Patients</div></div></div>
+            <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-num">@ViewBag.DoctorCount</div><div>Doctors</div></div></div>
+            <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-num">@ViewBag.TodayCount</div><div>Appointments Today</div></div></div>
+            <div class="col-6 col-md-3"><div class="stat-card"><div class="stat-num">@ViewBag.PendingCount</div><div>Pending Requests</div></div></div>
+        </div>
+    </section>
+}
+else
+{
+    <section class="mb-5">
+        <div class="text-center mb-4">
+            <div class="eyebrow">What we offer</div>
+            <h2 class="mt-1">Everything your clinic visit needs</h2>
+        </div>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature">
+                    <div class="icon"><i class="bi bi-calendar-check"></i></div>
+                    <h5>Easy Appointments</h5>
+                    <p class="mb-0">See your upcoming visits and past consultations at a glance.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature">
+                    <div class="icon"><i class="bi bi-folder2-open"></i></div>
+                    <h5>Patient Records</h5>
+                    <p class="mb-0">Your details and visit history are kept safe and organized.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature">
+                    <div class="icon"><i class="bi bi-heart-pulse"></i></div>
+                    <h5>Caring Doctors</h5>
+                    <p class="mb-0">General medicine, pediatrics, dermatology, cardiology and dental care.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+}

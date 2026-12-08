@@ -1,0 +1,28 @@
+@model IEnumerable<Doctor>
+@{
+    ViewData["Title"] = "Doctors";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2 class="mb-0">Doctors</h2>
+    @* TODO: add "New Doctor" button once Create is implemented *@
+</div>
+
+<div class="card shadow-sm">
+    <table class="table table-hover mb-0">
+        <thead class="table-light">
+            <tr><th>Name</th><th>Specialty</th><th>Phone</th><th>Email</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var d in Model)
+            {
+                <tr>
+                    <td>@d.FullName</td>
+                    <td>@d.Specialty</td>
+                    <td>@d.Phone</td>
+                    <td>@d.Email</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

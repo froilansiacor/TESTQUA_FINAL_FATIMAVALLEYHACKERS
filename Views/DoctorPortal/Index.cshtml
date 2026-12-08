@@ -1,0 +1,80 @@
+@model List<Appointment>
+@{
+    ViewData["Title"] = "Doctor Dashboard";
+    var doctor = (Doctor)ViewBag.Doctor;
+    var tab = (string)ViewBag.Tab;
+}
+
+<div class="mb-4">
+    <div class="eyebrow">Doctor portal</div>
+    <h2 class="mt-1 mb-0">Welcome, @doctor.FullName</h2>
+    <p class="mb-0">@doctor.Specialty</p>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="stat-card pending"><div class="stat-num">@ViewBag.PendingCount</div><div>Pending requests</div></div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="stat-card"><div class="stat-num">@ViewBag.AcceptedCount</div><div>Accepted</div></div>
+    </div>
+    <div class="col-6 col-md-4">
+        <div class="stat-card"><div class="stat-num">@ViewBag.CompletedCount</div><div>Completed</div></div>
+    </div>
+</div>
+
+<ul class="nav nav-pills mb-3 flex-wrap">
+    <li class="nav-item"><a class="nav-link @(tab == "Pending" ? "active" : "")" asp-action="Index" asp-route-tab="Pending">Pending</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "Accepted" ? "active" : "")" asp-action="Index" asp-route-tab="Accepted">Accepted</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "History" ? "active" : "")" asp-action="Index" asp-route-tab="History">History</a></li>
+    <li class="nav-item"><a class="nav-link @(tab == "All" ? "active" : "")" asp-action="Index" asp-route-tab="All">All</a></li>
+</ul>
+
+<div class="card shadow-sm">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Date &amp; Time</th>
+                    <th>Patient</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var a in Model)
+                {
+                    <tr>
+                        <td>@a.AppointmentDate.ToString("MMM dd, yyyy h:mm tt")</td>
+                        <td class="patient-line">
+                            @a.Patient?.FullName
+                            <small>@a.Patient?.Age yrs &middot; @a.Patient?.Gender</small>
+                        </td>
+                        <td>@a.Reason</td>
+                        <td><partial name="_StatusBadge" model="a.Status" /></td>
+                        <td class="text-end text-nowrap">
+                            @if (a.Status == AppointmentStatus.Pending)
+                            {
+                                <form asp-action="Accept" asp-route-id="@a.AppointmentId" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-check-lg"></i> Accept</button>
+                                </form>
+                                <form asp-action="Decline" asp-route-id="@a.AppointmentId" method="post" class="d-inline"
+                                      onsubmit="return confirm('Decline this appointment?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger"><i class="bi bi-x-lg"></i> Decline</button>
+                                </form>
+                            }
+                            <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@a.AppointmentId">
+                                @(a.Status == AppointmentStatus.Accepted || a.Status == AppointmentStatus.Completed ? "Comment / Rx" : "Open")
+                            </a>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Any())
+                {
+                    <tr><td colspan="5" class="text-center text-muted py-4">Nothing here yet.</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

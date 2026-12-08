@@ -1,0 +1,56 @@
+@{
+    ViewData["Title"] = "Login";
+}
+
+<div class="login-page">
+    <div class="row align-items-center gy-5">
+        <div class="col-lg-6">
+            <div class="eyebrow">Welcome to CareLink</div>
+            <h1 class="login-title mt-2">Login</h1>
+            <p class="mb-4">Choose how you would like to sign in.</p>
+
+            <div class="d-grid gap-3" style="max-width: 30rem;">
+                <a class="role-card" asp-action="SignIn" asp-route-role="Patient">
+                    <span class="icon"><i class="bi bi-person-heart"></i></span>
+                    <span>
+                        <h5>Patient</h5>
+                        <span>View your appointments, comments and prescriptions</span>
+                    </span>
+                    <i class="bi bi-arrow-right arrow"></i>
+                </a>
+
+                <a class="role-card" asp-action="SignIn" asp-route-role="Doctor">
+                    <span class="icon"><i class="bi bi-person-badge"></i></span>
+                    <span>
+                        <h5>Doctor</h5>
+                        <span>Accept or decline appointments and write prescriptions</span>
+                    </span>
+                    <i class="bi bi-arrow-right arrow"></i>
+                </a>
+
+                <a class="role-card" asp-action="SignIn" asp-route-role="Admin">
+                    <span class="icon"><i class="bi bi-shield-lock"></i></span>
+                    <span>
+                        <h5>Admin</h5>
+                        <span>Manage patients, doctors and appointments</span>
+                    </span>
+                    <i class="bi bi-arrow-right arrow"></i>
+                </a>
+            </div>
+
+            <p class="mt-4 mb-0">New patient? <a asp-action="Register" class="fw-semibold">Create an account</a></p>
+        </div>
+
+        <div class="col-lg-6 d-none d-lg-block">
+            <div class="visual-wrap">
+                <div class="hero-visual">
+                    <img src="~/images/nurses.jpg" alt="Our friendly clinic team" />
+                </div>
+                <div class="float-card fc-2">
+                    <i class="bi bi-shield-check"></i>
+                    <div><strong>Secure access</strong>Separate patient, doctor &amp; admin login</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

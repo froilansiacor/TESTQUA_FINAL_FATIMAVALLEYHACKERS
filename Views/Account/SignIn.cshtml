@@ -1,0 +1,74 @@
+@model LoginViewModel
+@{
+    var role = Model.Role;
+    ViewData["Title"] = role + " Login";
+
+    var icon = role == "Admin" ? "bi-shield-lock" : role == "Doctor" ? "bi-person-badge" : "bi-person-heart";
+    var eyebrow = role == "Admin" ? "Staff access" : role == "Doctor" ? "Doctor access" : "Patient access";
+    var portal = role == "Admin" ? "Admin portal" : role == "Doctor" ? "Doctor portal" : "Patient portal";
+    var demoUser = role == "Admin" ? "admin" : role == "Doctor" ? "drsantos" : "juan";
+    var demoPass = role == "Admin" ? "admin123" : role == "Doctor" ? "doctor123" : "patient123";
+}
+
+<div class="login-page">
+    <div class="row align-items-center gy-5">
+        <div class="col-lg-6">
+            <a asp-action="Login" class="text-decoration-none small"><i class="bi bi-arrow-left"></i> Choose account type</a>
+
+            <div class="eyebrow mt-3">@eyebrow</div>
+            <h1 class="login-title mt-2">@role Login</h1>
+            <p class="mb-4">Enter your username and password to continue.</p>
+
+            <form asp-action="SignIn" asp-route-returnUrl="@ViewData["ReturnUrl"]" method="post" style="max-width: 30rem;">
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+                <input type="hidden" asp-for="Role" />
+
+                <div class="mb-3">
+                    <label asp-for="Username" class="form-label fw-semibold"></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-person"></i></span>
+                        <input asp-for="Username" class="form-control" autofocus />
+                    </div>
+                    <span asp-validation-for="Username" class="text-danger"></span>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="Password" class="form-label fw-semibold"></label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="bi bi-lock"></i></span>
+                        <input asp-for="Password" class="form-control" />
+                    </div>
+                    <span asp-validation-for="Password" class="text-danger"></span>
+                </div>
+
+                <button type="submit" class="btn btn-yellow w-100">Login as @role</button>
+            </form>
+
+            <div class="demo-hint mt-4" style="max-width: 30rem;">
+                <i class="bi bi-info-circle me-1"></i> Demo account:
+                <strong>@demoUser</strong> / <strong>@demoPass</strong>
+            </div>
+
+            @if (role == "Patient")
+            {
+                <p class="mt-3 mb-0">New here? <a asp-action="Register" class="fw-semibold">Create a patient account</a></p>
+            }
+        </div>
+
+        <div class="col-lg-6 d-none d-lg-block">
+            <div class="visual-wrap">
+                <div class="hero-visual">
+                    <img src="~/images/nurses.jpg" alt="Our friendly clinic team" />
+                </div>
+                <div class="float-card fc-1">
+                    <i class="bi @icon"></i>
+                    <div><strong>@portal</strong>CareLink Clinic</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
