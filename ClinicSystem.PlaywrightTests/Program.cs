@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 // ============================================================
 // CLINIC SYSTEM - PLAYWRIGHT TEST SUITE
-// MEMBER 3: TC-A01 .. TC-C09  (39 tests)
+// MEMBER 4: TC-A01 .. TC-D06  (51 tests)
 //
 // Before running:
 //   1. Restart the ClinicSystem app so the in-memory data is fresh.
@@ -188,6 +188,13 @@ async Task<string> BadgeOf(string reason)
 {
     await admin.GotoAsync(baseUrl + "/Appointments");
     return await Txt(Row(admin, reason).Locator(".badge"));
+}
+
+// ---------- page helpers (doctor portal) ----------
+async Task OpenDoctorAppt(string tab, string reason)
+{
+    await doctor.GotoAsync($"{baseUrl}/DoctorPortal?tab={tab}");
+    await Row(doctor, reason).Locator("a.btn-outline-primary").ClickAsync();
 }
 
 // ============================================================
@@ -506,6 +513,115 @@ await Tc("TC-C09", "Appointment reason can be edited", async () =>
     string alert = await Alert(admin);
     int rows = await Row(admin, newReason).CountAsync();
     return ("Appointment updated.|1", $"{alert}|{rows}");
+});
+
+await Tc("TC-C10", "Appointment status can be changed to Accepted", async () =>
+{
+    string reason = await NewAppt("Pedro Ramos", "Dr. Maria Santos", "Pending", "EditS");
+    await admin.GotoAsync(baseUrl + "/Appointments");
+    await Row(admin, reason).Locator("a:has-text('Edit')").ClickAsync();
+    await admin.Locator("#Status").SelectOptionAsync(new SelectOptionValue { Label = "Accepted" });
+    await Save(admin);
+    await Alert(admin);
+    return ("Accepted", await BadgeOf(reason));
+});
+
+await Tc("TC-C11", "An appointment can be deleted", async () =>
+{
+    string reason = await NewAppt("Pedro Ramos", "Dr. Maria Santos", "Pending", "Del");
+    await admin.GotoAsync(baseUrl + "/Appointments");
+    await Row(admin, reason).Locator("a:has-text('Delete')").ClickAsync();
+    await Save(admin);
+    string alert = await Alert(admin);
+    int rows = await Row(admin, reason).CountAsync();
+    return ("Appointment deleted.|0", $"{alert}|{rows}");
+});
+
+await Tc("TC-C12", "Delete page shows the appointment and Cancel goes back", async () =>
+{
+    string reason = await NewAppt("Pedro Ramos", "Dr. Maria Santos", "Pending", "DelPage");
+    await admin.GotoAsync(baseUrl + "/Appointments");
+    await Row(admin, reason).Locator("a:has-text('Delete')").ClickAsync();
+    bool showsReason = (await Txt(admin.Locator("main dl"))).Contains(reason);
+    await admin.Locator("main a:has-text('Cancel')").ClickAsync();
+    await admin.WaitForURLAsync("**/Appointments");
+    int rows = await Row(admin, reason).CountAsync();
+    return ("True|1", $"{showsReason}|{rows}");
+});
+
+await Tc("TC-C13", "Cancel on the booking form returns to the list", async () =>
+{
+    await admin.GotoAsync(baseUrl + "/Appointments/Create");
+    await admin.Locator("main a:has-text('Cancel')").ClickAsync();
+    await admin.WaitForURLAsync("**/Appointments");
+    return ("Appointments", await Txt(admin.Locator("main h2")));
+});
+
+await Tc("TC-C14", "Status dropdown lists all five statuses", async () =>
+{
+    await admin.GotoAsync(baseUrl + "/Appointments/Create");
+    var opts = (await admin.Locator("#Status option").AllTextContentsAsync()).Select(N);
+    return ("Pending,Accepted,Declined,Completed,Cancelled", string.Join(",", opts));
+});
+
+await Tc("TC-C15", "Patient dropdown lists the patients", async () =>
+{
+    await admin.GotoAsync(baseUrl + "/Appointments/Create");
+    int options = await admin.Locator("#PatientId option").CountAsync();
+    return ("True", (options >= 7).ToString());   // 6 seeded patients + placeholder
+});
+
+PauseIfNeeded("Module D (Consultation Records)");
+
+// ============================================================
+// MODULE D: CONSULTATION RECORDS  (doctor comment + prescription)
+// Signed in as Dr. Maria Santos
+// ============================================================
+Module("D. Consultation Records");
+
+async Task<string> AcceptedForSantos(string patient = "Pedro Ramos") =>
+    await NewAppt(patient, "Dr. Maria Santos", "Accepted", "Consult");
+
+await Tc("TC-D01", "Doctor dashboard welcomes Dr. Maria Santos", async () =>
+{
+    await doctor.GotoAsync(baseUrl + "/DoctorPortal");
+    return ("Welcome, Dr. Maria Santos", await Txt(doctor.Locator("main h2")));
+});
+
+await Tc("TC-D02", "Doctor dashboard shows the specialty", async () =>
+{
+    await doctor.GotoAsync(baseUrl + "/DoctorPortal");
+    return ("General Medicine", await Txt(doctor.Locator("div.mb-4 > p.mb-0")));
+});
+
+await Tc("TC-D03", "Completed visit shows the saved doctor's comment", async () =>
+{
+    await OpenDoctorAppt("History", "Annual check-up");
+    return ("Vital signs are normal. Keep a balanced diet and exercise 3 times a week.",
+        N(await doctor.Locator("#doctorComment").InputValueAsync()));
+});
+
+await Tc("TC-D04", "Completed visit shows the saved prescription", async () =>
+{
+    await OpenDoctorAppt("History", "Annual check-up");
+    return ("Vitamin C 500 mg, once daily for 30 days.",
+        N(await doctor.Locator("#prescription").InputValueAsync()));
+});
+
+await Tc("TC-D05", "Completed row has the 'Comment / Rx' button", async () =>
+{
+    await doctor.GotoAsync(baseUrl + "/DoctorPortal?tab=History");
+    return ("Comment / Rx", await Txt(Row(doctor, "Annual check-up").Locator("a.btn-outline-primary")));
+});
+
+await Tc("TC-D06", "Comment and prescription can be saved", async () =>
+{
+    string reason = await AcceptedForSantos();
+    await OpenDoctorAppt("Accepted", reason);
+    await doctor.Locator("#doctorComment").FillAsync("Take plenty of rest.");
+    await doctor.Locator("#prescription").FillAsync("Paracetamol 500 mg, 3 times a day.");
+    await doctor.GetByRole(AriaRole.Button, new() { Name = "Save", Exact = true }).ClickAsync();
+    return ("Comment and prescription saved.", await Alert(doctor));
 });
 
 // ============================================================
