@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 // ============================================================
 // CLINIC SYSTEM - PLAYWRIGHT TEST SUITE
-// MEMBER 2: TC-A01 .. TC-B12  (27 tests)
+// MEMBER 3: TC-A01 .. TC-C09  (39 tests)
 //
 // Before running:
 //   1. Restart the ClinicSystem app so the in-memory data is fresh.
@@ -19,6 +19,8 @@ bool pauseBetweenModules = true;
 
 const string AdminUser = "admin";
 const string AdminPass = "admin123";
+const string DoctorUser = "drsantos";
+const string DoctorPass = "doctor123";
 
 using var playwright = await Playwright.CreateAsync();
 await using var browser = await playwright.Chromium.LaunchAsync(
@@ -31,8 +33,14 @@ await using var browser = await playwright.Chromium.LaunchAsync(
 );
 
 var adminCtx = await browser.NewContextAsync(new BrowserNewContextOptions { IgnoreHTTPSErrors = true });
+var doctorCtx = await browser.NewContextAsync(new BrowserNewContextOptions { IgnoreHTTPSErrors = true });
 var admin = await adminCtx.NewPageAsync();
+var doctor = await doctorCtx.NewPageAsync();
 admin.SetDefaultTimeout(8000);
+doctor.SetDefaultTimeout(8000);
+
+// The doctor "Decline" button asks "Decline this appointment?" - accept it
+doctor.Dialog += async (_, d) => await d.AcceptAsync();
 
 var results = new List<(string Id, bool Pass)>();
 
@@ -118,6 +126,7 @@ async Task LoginAs(IPage p, string role, string user, string pass)
 try
 {
     await LoginAs(admin, "Admin", AdminUser, AdminPass);
+    await LoginAs(doctor, "Doctor", DoctorUser, DoctorPass);
 }
 catch (Exception ex)
 {
@@ -152,6 +161,33 @@ async Task SearchPatients(string term)
     await admin.Locator("input[name='search']").FillAsync(term);
     await admin.Locator("button:has-text('Search')").ClickAsync();
     await admin.WaitForURLAsync("**search=**");
+}
+
+// ---------- page helpers (appointments) ----------
+async Task FillAppointment(string patient, string doctorName, string reason, string status, DateTime when)
+{
+    await admin.GotoAsync(baseUrl + "/Appointments/Create");
+    await admin.Locator("#PatientId").SelectOptionAsync(new SelectOptionValue { Label = patient });
+    await admin.Locator("#DoctorId").SelectOptionAsync(new SelectOptionValue { Label = doctorName });
+    await admin.Locator("#AppointmentDate").FillAsync(Dt(when));
+    await admin.Locator("#Status").SelectOptionAsync(new SelectOptionValue { Label = status });
+    await admin.Locator("#Reason").FillAsync(reason);
+    await Save(admin);
+}
+
+// Books an appointment through the admin form and returns its (unique) reason
+async Task<string> NewAppt(string patient, string doctorName, string status, string tag, DateTime? when = null)
+{
+    string reason = U(tag);
+    await FillAppointment(patient, doctorName, reason, status, when ?? NextSlot());
+    await Alert(admin);
+    return reason;
+}
+
+async Task<string> BadgeOf(string reason)
+{
+    await admin.GotoAsync(baseUrl + "/Appointments");
+    return await Txt(Row(admin, reason).Locator(".badge"));
 }
 
 // ============================================================
@@ -367,6 +403,109 @@ await Tc("TC-B12", "Every doctor has a different specialty", async () =>
     await admin.GotoAsync(baseUrl + "/Doctors");
     var specs = (await admin.Locator("table tbody tr td:nth-child(2)").AllTextContentsAsync()).Select(N).ToList();
     return ("5", specs.Distinct().Count().ToString());
+});
+
+await Tc("TC-B13", "Doctor dropdown on the booking form has 5 doctors", async () =>
+{
+    await admin.GotoAsync(baseUrl + "/Appointments/Create");
+    int options = await admin.Locator("#DoctorId option").CountAsync();
+    return ("6", options.ToString());   // 5 doctors + the '-- Select doctor --' placeholder
+});
+
+await Tc("TC-B14", "'Doctors' navigation link opens the doctors page", async () =>
+{
+    await admin.GotoAsync(baseUrl);
+    await admin.Locator("a.nav-link:has-text('Doctors')").ClickAsync();
+    await admin.WaitForURLAsync("**/Doctors");
+    return ("Doctors", await Txt(admin.Locator("main h2")));
+});
+
+await Tc("TC-B15", "A doctor account cannot open the admin Doctors page", async () =>
+{
+    await doctor.GotoAsync(baseUrl + "/Doctors");
+    return ("True", doctor.Url.Contains("AccessDenied").ToString());
+});
+
+PauseIfNeeded("Module C (Appointment Management)");
+
+// ============================================================
+// MODULE C: APPOINTMENT MANAGEMENT  (book, edit, delete, validation)
+// ============================================================
+Module("C. Appointment Management");
+
+await Tc("TC-C01", "Appointments page shows the 'Appointments' heading", async () =>
+{
+    await admin.GotoAsync(baseUrl + "/Appointments");
+    return ("Appointments", await Txt(admin.Locator("main h2")));
+});
+
+await Tc("TC-C02", "Appointment table has the expected column headers", async () =>
+{
+    await admin.GotoAsync(baseUrl + "/Appointments");
+    var heads = (await admin.Locator("table thead th").AllTextContentsAsync()).Select(N);
+    return ("Date & Time|Patient|Doctor|Reason|Status|Actions", string.Join("|", heads));
+});
+
+await Tc("TC-C03", "Seeded 'Annual check-up' belongs to Juan Dela Cruz", async () =>
+{
+    await admin.GotoAsync(baseUrl + "/Appointments");
+    return ("Juan Dela Cruz", await Cell(admin, "Annual check-up", 1));
+});
+
+await Tc("TC-C04", "An appointment can be booked and appears in the list", async () =>
+{
+    string reason = U("Book");
+    await FillAppointment("Pedro Ramos", "Dr. Maria Santos", reason, "Pending", NextSlot());
+    string alert = await Alert(admin);
+    await admin.GotoAsync(baseUrl + "/Appointments");
+    int rows = await Row(admin, reason).CountAsync();
+    return ("Appointment booked successfully.|1", $"{alert}|{rows}");
+});
+
+await Tc("TC-C05", "Empty booking form shows required-field errors", async () =>
+{
+    await admin.GotoAsync(baseUrl + "/Appointments/Create");
+    await Save(admin);
+    string errors = await Errors(admin);
+    bool ok = errors.Contains("Please select a patient.") && errors.Contains("Please select a doctor.")
+              && errors.Contains("Reason for visit is required.");
+    return ("True", ok.ToString());
+});
+
+await Tc("TC-C06", "Booking in the past is rejected", async () =>
+{
+    await FillAppointment("Pedro Ramos", "Dr. Maria Santos", U("Past"), "Pending", DateTime.Today.AddDays(-1).AddHours(9));
+    return ("True", (await Errors(admin)).Contains("Appointment must be in the future.").ToString());
+});
+
+await Tc("TC-C07", "Double-booking the same doctor and time is blocked", async () =>
+{
+    var when = NextSlot();
+    await NewAppt("Pedro Ramos", "Dr. Maria Santos", "Pending", "First", when);
+    await FillAppointment("Sofia Lim", "Dr. Maria Santos", U("Second"), "Pending", when);
+    return ("True", (await Errors(admin)).Contains("This doctor already has an appointment at that time.").ToString());
+});
+
+await Tc("TC-C08", "Same time with a different doctor is allowed", async () =>
+{
+    var when = NextSlot();
+    await NewAppt("Pedro Ramos", "Dr. Maria Santos", "Pending", "SameA", when);
+    string reason = U("SameB");
+    await FillAppointment("Sofia Lim", "Dr. Jose Reyes", reason, "Pending", when);
+    return ("Appointment booked successfully.", await Alert(admin));
+});
+
+await Tc("TC-C09", "Appointment reason can be edited", async () =>
+{
+    string reason = await NewAppt("Pedro Ramos", "Dr. Maria Santos", "Pending", "EditR");
+    string newReason = U("Edited");
+    await admin.GotoAsync(baseUrl + "/Appointments");
+    await Row(admin, reason).Locator("a:has-text('Edit')").ClickAsync();
+    await admin.Locator("#Reason").FillAsync(newReason);
+    await Save(admin);
+    string alert = await Alert(admin);
+    int rows = await Row(admin, newReason).CountAsync();
+    return ("Appointment updated.|1", $"{alert}|{rows}");
 });
 
 // ============================================================
